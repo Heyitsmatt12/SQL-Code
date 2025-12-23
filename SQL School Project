@@ -1,0 +1,506 @@
+Without the GO, you'll get a Error like .....CREATE ....' must be the first statement in a query batch
+
+Also, while not absolute, the same type of error CAN happen after a CREATE statement followed directly by a corresponding SELECT statement of the same object. (e.g. Create VIEW followed by a GO, then by a SELECT from the VIEW).
+
+To be safe in this project, follow this pattern when you have the two statements back to back.
+CREATE statement <OBJECTA>
+--followed by a
+GO
+--followed by a
+SELECT statement <OBJECTA>
+
+
+
+********************************************/
+
+
+
+/********************************************
+PART A
+
+CREATE DATABASE
+
+To house the project, create a database : schooldb, so the script can be run over and over, use :
+
+DROP DATABASE IF EXISTS schooldb statement before the  CREATE statement.
+
+Don’t forget to specify USE schooldb once the db is created.
+********************************************/
+USE Master;
+GO
+DROP DATABASE IF EXISTS schooldb;
+GO
+CREATE DATABASE schooldb;
+GO
+USE schooldb;
+PRINT 'Part A Completed'
+
+
+-- ****************************
+-- PART B
+-- ****************************
+-- Write statements below 
+
+Create procedure usp_dropTables
+as
+Begin 
+Drop Table If Exists CourseList;
+Drop Table If Exists Student_Courses;
+Drop Table If Exists StudentInformation;
+Drop Table If Exists StudentContacts;
+Drop Table If Exists ContactType;
+Drop Table If Exists Employees;
+Drop Table If Exists EmpJobPosition;
+
+End 
+
+
+
+PRINT 'Part B Completed'
+
+-- ****************************
+-- PART C
+-- ****************************
+-- Write statements below 
+
+
+Create Table StudentInformation
+(
+StudentID Int NOT NULL Identity (100,1) Primary Key, 
+Title Varchar(50) NULL, 
+FirstName Char(20) NOT NULL, 
+LastName Char (20) NOT NULL,
+Address1 Varchar(50) NULL, 
+Address2 Varchar(50) NULL, 
+City Nchar (30) NULL, 
+County Varchar(30) NULL, 
+Zip Varchar (50) NULL, 
+Country Varchar(30) NULL, 
+Telephone Varchar(50) NULL, 
+Email Varchar(100) NULL, 
+Enrolled Varchar(50) NULL, 
+AltTelephone Varchar (50)NULL,
+);
+
+Create Table CourseList
+(
+CourseID INT NOT NULL Identity(10,1)  Primary Key,
+CourseDescription Varchar(120) NOT NULL, 
+CourseCost Money NULL, 
+Notes Varchar(50) NULL
+); 
+
+Create Table Student_Courses
+(
+StudentCourseID INT NOT NULL Identity (100,1) Primary Key, 
+StudentID INT NOT NULL, 
+CourseID INT NOT NULL, 
+CourseStartDate DateTime NOT NULL, 
+CourseComplete Varchar (30) NULL,
+Constraint FK_StudentCourses_StudentInformation Foreign Key(StudentID) References StudentInformation(StudentID),
+Constraint FK_StudentCourses_CourseList Foreign Key (CourseID) References CourseList(CourseID)
+);
+
+Create Table ContactType
+(
+ContactTypeID INT NOT NULL Identity(1,1) Primary Key, 
+ContactType Varchar(20) NOT NULL
+);
+
+Create Table EmpJobPosition
+(
+EmpJobPositionID INT NOT NULL Identity (1,1) Primary Key,
+EmployeePosition Varchar(30) NOT NULL
+);
+
+Create Table Employees
+(
+EmployeeID INT NOT NULL Identity (1000,1) Primary Key, 
+EmployeeName Varchar(30) NOT NULL, 
+EmployeePositionID INT NOT NULL,
+EmployeePassword Varchar (50) NULL, 
+Access Varchar (30) NULL
+Constraint FK_Employees_EmpJobPostion Foreign Key(EmployeePositionID) References EmpJobPosition (EmpJobPositionID)
+);
+
+Create Table StudentContacts
+(
+ContactID INT NOT NULL Identity (10000,1) Primary Key,
+StudentID INT NOT NULL,
+ContactTypeID INT NOT NULL,
+ContactDate Datetime  NULL, 
+EmployeeID INT NOT NULL,
+ContactDetails Varchar (100) NULL, 
+Constraint FK_StudentContacts_StudentInformation Foreign Key (StudentID) References StudentInformation (StudentID),
+Constraint FK_StudentContacts_ContactType Foreign Key (ContactTypeID) References ContactType (ContactTypeID),
+Constraint FK_StudentContacts_Employees Foreign Key (EmployeeID) References Employees (EmployeeID)
+);GO
+Execute usp_dropTables if exists
+
+PRINT 'Part C Completed'
+
+-- ****************************
+-- PART D
+-- ****************************
+-- Write statements below 
+Alter Table Student_Courses
+Add Constraint AK_StudentID_CourseID Unique (StudentID,CourseID);
+GO
+Alter Table StudentInformation
+Add CreatedDateTime Datetime;
+GO
+
+Alter Table StudentInformation
+Drop Column AltTelephone ;
+GO
+
+Create Index IX_LastName
+On StudentInformation (LastName);
+GO
+Drop Index IX_LastName on StudentInformation
+PRINT 'Part D Completed'
+
+-- ****************************
+-- PART E
+-- ****************************
+-- Write statements below 
+
+Create Trigger trg_assignEmail on StudentInformation
+Instead of insert-----using copy of insert table to pull only those values needed from the data that was inserted into table
+AS
+set nocount on -----will not count the values that are being inserted in each column stated under insert statement below 
+  insert into StudentInformation
+	( 
+		StudentID,
+		Title,
+		FirstName,
+		LastName,
+		Address1,
+		Address2,
+		City,
+		County,
+		Zip,
+		Country,
+		Telephone,
+		Email,
+		Enrolled,
+		CreatedDateTime
+	)
+	
+	Select 
+	    StudentID,
+		Title,
+		FirstName,
+		LastName,
+		Address1,
+		Address2,
+		City,
+		County,
+		Zip,
+		Country,
+		Telephone,
+		Email,
+		Enrolled,
+	    Coalesce (Email, FirstName + '.' + LastName + '@disney.com')-- Coalesce function only returns not null values. Whenever the system detects an insert statement that does not contain an email(Null) it will automatically return the firstName.lastName@disney.com pattern
+From inserted
+
+PRINT 'Part E Completed'
+
+-- ****************************
+-- Part F
+-- DATA Population
+-- If the table structures have been created correct, these data population statements  will run without issue
+-- ****************************
+/* Uncomment once Part B & C are created
+INSERT INTO StudentInformation
+   (FirstName,LastName)
+VALUES
+   ('Mickey', 'Mouse');
+
+INSERT INTO StudentInformation
+   (FirstName,LastName)
+VALUES
+   ('Minnie', 'Mouse');
+
+INSERT INTO StudentInformation
+   (FirstName,LastName)
+VALUES
+   ('Donald', 'Duck');
+SELECT * FROM StudentInformation;
+
+INSERT INTO CourseList
+   (CourseDescription)
+VALUES
+   ('Advanced Math');
+
+INSERT INTO CourseList
+   (CourseDescription)
+VALUES
+   ('Intermediate Math');
+
+INSERT INTO CourseList
+   (CourseDescription)
+VALUES
+   ('Beginning Computer Science');
+
+INSERT INTO CourseList
+   (CourseDescription)
+VALUES
+   ('Advanced Computer Science');
+select * from CourseList;
+
+INSERT INTO Student_Courses
+   (StudentID,CourseID,CourseStartDate)
+VALUES
+   (100, 10, '01/05/2018');
+
+INSERT INTO Student_Courses
+   (StudentID,CourseID,CourseStartDate)
+VALUES
+   (101, 11, '01/05/2018');
+
+INSERT INTO Student_Courses
+   (StudentID,CourseID,CourseStartDate)
+VALUES
+   (102, 11, '01/05/2018');
+INSERT INTO Student_Courses
+   (StudentID,CourseID,CourseStartDate)
+VALUES
+   (100, 11, '01/05/2018');
+
+INSERT INTO Student_Courses
+   (StudentID,CourseID,CourseStartDate)
+VALUES
+   (102, 13, '01/05/2018');
+select * from Student_Courses;
+
+INSERT INTO EmpJobPosition
+   (EmployeePosition)
+VALUES
+   ('Math Instructor');
+
+INSERT INTO EmpJobPosition
+   (EmployeePosition)
+VALUES
+   ('Computer Science');
+select * from EmpJobPosition
+
+INSERT INTO Employees
+   (EmployeeName,EmployeePositionID)
+VALUES
+   ('Walt Disney', 1);
+
+INSERT INTO Employees
+   (EmployeeName,EmployeePositionID)
+VALUES
+   ('John Lasseter', 2);
+
+INSERT INTO Employees
+   (EmployeeName,EmployeePositionID)
+VALUES
+   ('Danny Hillis', 2);
+select * from Employees;
+
+INSERT INTO ContactType
+   (ContactType)
+VALUES
+   ('Tutor');
+
+INSERT INTO ContactType
+   (ContactType)
+VALUES
+   ('Homework Support');
+
+INSERT INTO ContactType
+   (ContactType)
+VALUES
+   ('Conference');
+SELECT * from ContactType;
+
+INSERT INTO StudentContacts
+   (StudentID,ContactTypeID,EmployeeID,ContactDate,ContactDetails)
+VALUES
+   (100, 1, 1000, '11/15/2017', 'Micky and Walt Math Tutoring');
+
+INSERT INTO StudentContacts
+   (StudentID,ContactTypeID,EmployeeID,ContactDate,ContactDetails)
+VALUES
+   (101, 2, 1001, '11/18/2017', 'Minnie and John Homework support');
+
+INSERT INTO StudentContacts
+   (StudentID,ContactTypeID,EmployeeID,ContactDate,ContactDetails)
+VALUES
+   (100, 3, 1001, '11/18/2017', 'Micky and Walt Conference');
+
+INSERT INTO StudentContacts
+   (StudentID,ContactTypeID,EmployeeID,ContactDate,ContactDetails)
+VALUES
+   (102, 2, 1002, '11/20/2017', 'Donald and Danny Homework support');
+
+SELECT * from StudentContacts;
+
+-- Note for Part E, use these two inserts as examples to test the trigger
+-- They will also be needed if you’re using the examples for Part G
+INSERT INTO StudentInformation
+   (FirstName,LastName,Email)
+VALUES
+   ('Porky', 'Pig', 'porky.pig@warnerbros.com');
+INSERT INTO StudentInformation
+   (FirstName,LastName)
+VALUES
+   ('Snow', 'White');
+
+Remove comment when Part B and Part C are completed */
+
+PRINT 'Part F Completed'
+
+-- ****************************
+-- PART G
+-- ****************************
+-- Write statements below 
+Create Procedure usp_addQuickContacts
+@contactDetails Varchar (30) ,
+@EmployeeName Varchar(30) ,
+@StudentEmail Varchar(30) ,
+@contactType Varchar(30) 
+AS
+Declare @contactdate DateTime
+SET @contactdate=GETDATE()
+If @contactType is NULL
+Begin
+Insert into ContactType 
+(
+ContactType
+)
+Select
+CT.ContactType
+From StudentInformation SI inner join StudentContacts SC on SI.StudentID=SC.StudentID
+Inner Join Employees E on SC.EmployeeID=E.EmployeeID
+Inner Join ContactType CT on SC.ContactTypeID=CT.ContactTypeID
+Where CT.ContactType=@contactType
+
+Insert into StudentContacts
+(
+ContactDate,
+ContactDetails,
+ContactTypeID
+)
+Select
+SC.ContactDetails,SC.ContactDate,SC.ContactTypeID
+From StudentInformation SI inner join StudentContacts SC on SI.StudentID=SC.StudentID
+Inner Join Employees E on SC.EmployeeID=E.EmployeeID
+Inner Join ContactType CT on SC.ContactTypeID=CT.ContactTypeID
+Where SC.ContactDetails=@contactDetails
+AND SC.ContactDate=@contactdate
+AND SC.ContactTypeID=@contactType
+
+Insert into Employees
+(
+EmployeeName
+)
+Select
+E.EmployeeName
+From StudentInformation SI inner join StudentContacts SC on SI.StudentID=SC.StudentID
+Inner Join Employees E on SC.EmployeeID=E.EmployeeID
+Inner Join ContactType CT on SC.ContactTypeID=CT.ContactTypeID
+Where E.EmployeeName=@EmployeeName
+
+Insert into StudentInformation
+(
+Email
+)
+Select 
+SI.Email
+From StudentInformation SI inner join StudentContacts SC on SI.StudentID=SC.StudentID
+Inner Join Employees E on SC.EmployeeID=E.EmployeeID
+Inner Join ContactType CT on SC.ContactTypeID=CT.ContactTypeID
+Where SI.Email= @StudentEmail
+
+END
+
+Else 
+
+
+If @contactType != NULL
+Begin
+Insert into StudentContacts
+(
+ContactDate,
+ContactDetails,
+ContactTypeID
+)
+Select
+SC.ContactDetails,SC.ContactDate,SC.ContactTypeID
+From StudentInformation SI inner join StudentContacts SC on SI.StudentID=SC.StudentID
+Inner Join Employees E on SC.EmployeeID=E.EmployeeID
+Inner Join ContactType CT on SC.ContactTypeID=CT.ContactTypeID
+Where SC.ContactDetails=@contactDetails
+AND SC.ContactDate=@contactdate
+AND SC.ContactTypeID=@contactType
+
+Insert into Employees
+(
+EmployeeName
+)
+Select
+E.EmployeeName
+From StudentInformation SI inner join StudentContacts SC on SI.StudentID=SC.StudentID
+Inner Join Employees E on SC.EmployeeID=E.EmployeeID
+Inner Join ContactType CT on SC.ContactTypeID=CT.ContactTypeID
+Where E.EmployeeName=@EmployeeName
+
+Insert into StudentInformation
+(
+Email
+)
+Select 
+SI.Email
+From StudentInformation SI inner join StudentContacts SC on SI.StudentID=SC.StudentID
+Inner Join Employees E on SC.EmployeeID=E.EmployeeID
+Inner Join ContactType CT on SC.ContactTypeID=CT.ContactTypeID
+Where SI.Email= @StudentEmail
+
+END
+
+
+PRINT 'Part H Completed'
+
+PRINT 'Part G Completed'
+
+-- ****************************
+-- PART H
+-- ****************************
+-- Write statements below 
+
+Create Procedure usp_getCourseRosterByName
+@CourseDescription Varchar(50) 
+AS
+
+Begin 
+
+Select SI.FirstName,SI.LastName, CL.CourseDescription
+
+From StudentInformation SI Inner Join Student_Courses as SC on SI.StudentID=SC.StudentID
+inner join CourseList CL on SC.CourseID= CL.CourseID
+Return 
+END
+GO
+Drop procedure if exists usp_getCourseRosterByName
+
+
+-- ****************************
+-- Part I
+-- ****************************
+-- Write statements below 
+
+Create View vtutorContacts AS
+Select 
+ E.EmployeeName, trim(SI.FirstName)+' '+ trim(SI.LastName) AS StudentName, SC.ContactDetails,SC.ContactDate
+
+From StudentInformation SI Inner join StudentContacts SC on SI.StudentID=SC.StudentID
+Inner Join Employees E on SC.EmployeeID=E.EmployeeID
+Inner Join ContactType CT on SC.ContactTypeID=CT.ContactType
+Where ContactType = 'Tutor'
+
+GO
+Drop view if exists vtutorContacts
